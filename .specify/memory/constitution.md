@@ -1,50 +1,137 @@
-# [PROJECT_NAME] Constitution
-<!-- Example: Spec Constitution, TaskFlow Constitution, etc. -->
+<!--
+SYNC IMPACT REPORT
+==================
+Version Change: N/A → 1.0.0 (최초 작성)
 
-## Core Principles
+Modified Principles:
+- 없음 (최초 작성)
 
-### [PRINCIPLE_1_NAME]
-<!-- Example: I. Library-First -->
-[PRINCIPLE_1_DESCRIPTION]
-<!-- Example: Every feature starts as a standalone library; Libraries must be self-contained, independently testable, documented; Clear purpose required - no organizational-only libraries -->
+Added Sections:
+- I. LLM 우선 설계 원칙
+- II. 자기 진화 원칙
+- III. 관찰 가능성 원칙
+- IV. 안전 우선 원칙
+- V. 데이터 무결성 원칙
+- 기술 스택 요구사항
+- 개발 워크플로우
 
-### [PRINCIPLE_2_NAME]
-<!-- Example: II. CLI Interface -->
-[PRINCIPLE_2_DESCRIPTION]
-<!-- Example: Every library exposes functionality via CLI; Text in/out protocol: stdin/args → stdout, errors → stderr; Support JSON + human-readable formats -->
+Removed Sections:
+- 없음 (최초 작성)
 
-### [PRINCIPLE_3_NAME]
-<!-- Example: III. Test-First (NON-NEGOTIABLE) -->
-[PRINCIPLE_3_DESCRIPTION]
-<!-- Example: TDD mandatory: Tests written → User approved → Tests fail → Then implement; Red-Green-Refactor cycle strictly enforced -->
+Templates Requiring Updates:
+- ✅ .specify/memory/constitution.md — 최초 작성 완료
+- ⚠ .specify/templates/plan-template.md — Constitution Check 섹션에 아래 5개 원칙 게이트 반영 필요
+- ✅ .specify/templates/spec-template.md — 현재 구조 유지, 변경 불필요
+- ✅ .specify/templates/tasks-template.md — 현재 구조 유지, 변경 불필요
 
-### [PRINCIPLE_4_NAME]
-<!-- Example: IV. Integration Testing -->
-[PRINCIPLE_4_DESCRIPTION]
-<!-- Example: Focus areas requiring integration tests: New library contract tests, Contract changes, Inter-service communication, Shared schemas -->
+Deferred TODOs:
+- TODO(RATIFICATION_DATE): 공식 팀 비준 날짜가 확정되면 업데이트 필요 (현재 최초 작성일로 설정)
+-->
 
-### [PRINCIPLE_5_NAME]
-<!-- Example: V. Observability, VI. Versioning & Breaking Changes, VII. Simplicity -->
-[PRINCIPLE_5_DESCRIPTION]
-<!-- Example: Text I/O ensures debuggability; Structured logging required; Or: MAJOR.MINOR.BUILD format; Or: Start simple, YAGNI principles -->
+# Self-Evolving Stock AI Agent 헌법
 
-## [SECTION_2_NAME]
-<!-- Example: Additional Constraints, Security Requirements, Performance Standards, etc. -->
+## 핵심 원칙
 
-[SECTION_2_CONTENT]
-<!-- Example: Technology stack requirements, compliance standards, deployment policies, etc. -->
+### I. LLM 우선 설계 원칙
 
-## [SECTION_3_NAME]
-<!-- Example: Development Workflow, Review Process, Quality Gates, etc. -->
+모든 의사결정 로직은 OpenAI API를 통한 LLM 에이전트에 위임되어야 한다. 하드코딩된 매매 규칙이나 고정 임계값은 MUST NOT 사용한다.
 
-[SECTION_3_CONTENT]
-<!-- Example: Code review requirements, testing gates, deployment approval process, etc. -->
+- LLM 호출은 반드시 OpenAI API(gpt-4o 이상)를 기본으로 사용한다.
+- 추가 모델이 필요한 경우 Azure AI Foundry를 통해 프로비저닝하며, 모든 모델 엔드포인트는 환경 변수로 관리한다.
+- 에이전트는 도구(Tool Use) 인터페이스를 통해 외부 시스템과 상호작용하며, 직접 DB 또는 API 호출 로직을 에이전트 코어에 포함해서는 안 된다.
+- 프롬프트, 시스템 메시지, 도구 정의는 코드와 분리된 설정 파일에서 관리한다.
+
+### II. 자기 진화 원칙
+
+에이전트는 시장 결과를 바탕으로 스스로의 전략을 갱신할 수 있어야 한다. 사람의 개입 없이 전략 개선 사이클이 동작해야 한다.
+
+- 매매 후 실제 손익(PnL) 및 시장 피드백은 반드시 에이전트의 메모리 또는 파인튜닝 데이터셋에 기록된다.
+- 전략 갱신(프롬프트 수정, 가중치 조정, 도구 선택 변경)은 검증 단계를 거친 후에만 운영 환경에 반영된다.
+- 진화 이력(버전, 변경 이유, 성과 지표)은 MUST 추적되어야 하며 롤백이 가능해야 한다.
+- 자기 진화 사이클의 주기, 트리거 조건, 성과 평가 기준은 설정 파일에 명시한다.
+
+### III. 관찰 가능성 원칙
+
+에이전트의 모든 판단 과정과 시장 데이터 흐름은 추적 가능하고 재현 가능해야 한다.
+
+- 모든 LLM 호출(입력 프롬프트, 출력 응답, 사용 토큰, 지연 시간)은 구조화 로그로 기록된다.
+- 매매 신호 생성, 주문 실행, 결과 수신의 각 단계는 타임스탬프와 함께 로깅된다.
+- Azure Monitor 또는 동등한 관찰 도구를 통해 에이전트 상태 대시보드를 유지한다.
+- 재현 불가능한 블랙박스 결정은 금지된다. 모든 결정에는 근거(rationale) 필드가 포함되어야 한다.
+
+### IV. 안전 우선 원칙
+
+위험 통제 메커니즘은 에이전트의 모든 행동보다 우선한다. 에이전트는 리스크 한도를 우회할 수 없다.
+
+- 최대 손실 한도(Max Drawdown), 포지션 크기 제한, 일일 손실 한도는 에이전트 외부 레이어에서 강제 적용된다.
+- 안전 한도를 초과하는 주문은 에이전트가 생성하더라도 자동으로 차단된다.
+- 에이전트 자기 진화 과정에서 안전 설정을 수정하는 행위는 MUST NOT 허용한다.
+- 비정상 시장 상황(서킷브레이커, 거래 중단) 감지 시 에이전트는 즉시 대기 상태로 전환한다.
+
+### V. 데이터 무결성 원칙
+
+에이전트가 소비하는 모든 시장 데이터는 사용 전에 유효성을 검증해야 한다. 손상된 데이터 기반의 의사결정은 MUST 거부된다.
+
+- 수신 데이터에는 타임스탬프, 출처, 체크섬이 포함되어야 한다.
+- 데이터 지연, 누락, 이상 값 탐지 시 에이전트는 해당 데이터를 사용하지 않고 경고를 발생시킨다.
+- 실시간 데이터와 과거 데이터는 별도 파이프라인으로 관리하며 교차 오염을 방지한다.
+- 외부 데이터 소스(증권사 API, 뉴스 피드 등)는 Azure를 통해 프록시되며, 직접 연결은 허용하지 않는다.
+
+## 기술 스택 요구사항
+
+**LLM 및 에이전트 프레임워크**
+- 기본 LLM API: OpenAI API (GPT-4o 이상 모델 사용)
+- 추가 모델 및 환경: Azure AI Foundry를 통해 프로비저닝
+- 에이전트 오케스트레이션: OpenAI Assistants API 또는 호환 프레임워크 (LangGraph, AutoGen 등)
+- 모든 API 키, 엔드포인트, 모델 설정은 Azure Key Vault를 통해 관리
+
+**인프라**
+- 실행 환경: Azure (AKS 또는 Azure Container Apps)
+- 데이터 저장: Azure Cosmos DB (에이전트 메모리) + Azure Blob Storage (시장 데이터 아카이브)
+- 메시지 큐: Azure Service Bus (에이전트 간 비동기 통신)
+- 모니터링: Azure Monitor + Application Insights
+
+**개발 언어 및 도구**
+- 주 언어: Python 3.11 이상
+- 패키지 관리: Poetry 또는 pip with requirements.txt
+- 코드 품질: ruff (린팅), mypy (타입 체크)
+- 테스트: pytest
+
+## 개발 워크플로우
+
+**기능 개발 흐름**
+1. 기능 명세(spec.md) 작성 → 에이전트 설계(plan.md) → 태스크 분해(tasks.md) → 구현
+2. 각 에이전트 컴포넌트는 독립적으로 테스트 가능한 단위로 분리한다.
+3. 자기 진화 관련 변경은 반드시 스테이징 환경에서 백테스트를 통과해야 운영에 반영된다.
+
+**품질 게이트**
+- LLM 호출 로직 변경 시: 응답 일관성 테스트 필수
+- 리스크 모듈 변경 시: 시뮬레이션 테스트 및 시니어 리뷰 필수
+- 데이터 파이프라인 변경 시: 데이터 무결성 검증 테스트 필수
+- 자기 진화 알고리즘 변경 시: 최소 30일 과거 데이터 백테스트 필수
+
+**브랜치 전략**
+- `main`: 운영 배포 브랜치 (직접 푸시 금지)
+- `staging`: 백테스트 및 통합 테스트 브랜치
+- `feature/###-이름`: 기능 개발 브랜치
 
 ## Governance
-<!-- Example: Constitution supersedes all other practices; Amendments require documentation, approval, migration plan -->
 
-[GOVERNANCE_RULES]
-<!-- Example: All PRs/reviews must verify compliance; Complexity must be justified; Use [GUIDANCE_FILE] for runtime development guidance -->
+이 헌법은 프로젝트의 모든 기술적 결정과 설계 원칙보다 우선한다.
 
-**Version**: [CONSTITUTION_VERSION] | **Ratified**: [RATIFICATION_DATE] | **Last Amended**: [LAST_AMENDED_DATE]
-<!-- Example: Version: 2.1.1 | Ratified: 2025-06-13 | Last Amended: 2025-07-16 -->
+**개정 절차**
+- 헌법 개정은 팀 리뷰 및 문서화된 근거가 있어야 한다.
+- 안전 관련 원칙(원칙 IV)의 완화는 2인 이상의 승인이 필요하다.
+- 개정 후 영향받는 모든 artifact(plan.md, spec.md, tasks.md)를 검토하고 동기화한다.
+
+**버전 정책**
+- MAJOR: 원칙 제거 또는 하위 호환 불가한 재정의
+- MINOR: 새로운 원칙 또는 섹션 추가
+- PATCH: 명확화, 문구 수정, 비의미론적 변경
+
+**컴플라이언스**
+- 모든 PR 리뷰에서 헌법 원칙 준수 여부를 확인한다.
+- 헌법 위반 사항은 즉시 수정하거나 헌법 개정을 통해 공식화한다.
+- 런타임 개발 지침은 `.specify/memory/constitution.md`를 최종 기준으로 한다.
+
+**Version**: 1.0.0 | **Ratified**: 2026-05-11 | **Last Amended**: 2026-05-11
